@@ -1,0 +1,75 @@
+body {
+  font-family: Arial, sans-serif;
+  background-color: #f9f9f9;
+}
+
+/* Table container */
+#txTable {
+  border-collapse: collapse;
+  width: 80%;              /* not full width */
+  margin-top: 40px;        /* push down from top */
+  margin-left: 20px;       /* align to left side */
+  background-color: #fff;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+}
+
+#txTable th, #txTable td {
+  border: 1px solid #ddd;
+  padding: 8px;
+  text-align: left;
+}
+
+#txTable th {
+  background-color: #007acc;
+  color: white;
+  font-weight: bold;
+}
+
+#txTable tr:nth-child(even) {
+  background-color: #f2f2f2;
+}
+
+#txTable tr:hover {
+  background-color: #e6f7ff;
+}
+
+/* Buttons and dropdown */
+#saveBtn {
+  margin-left: 20px;
+  margin-top: 20px;
+  padding: 8px 16px;
+  background-color: #007acc;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+#saveBtn:hover {
+  background-color: #005fa3;
+}
+
+#managerSelect {
+  margin-left: 20px;
+  margin-top: 20px;
+  padding: 6px;
+}
+
+input {
+  width: 100%;
+  padding: 4px;
+  box-sizing: border-box;
+}
+
+.pi {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+
+.pi-good { background-color: green; }
+.pi-bad { background-color: #f23636; }       /* light red */
+.pi-verybad { background-color: rgb(147, 5, 5); }
+.pi-ok { background-color: orange; }

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Transaktionen Table</title>
+ <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+
+<body>
+
+
+<select id="managerSelect">
+  <option value="Manager 1">Manager 1</option>
+  <option value="Manager 2">Manager 2</option>
+</select>
+<table id="txTable"></table>
+<button id="saveBtn">Save to Excel</button>
+
+<script>
+  let rows = [];
+
+  async function loadData() {
+    const res = await fetch('/transaktionen');
+    const json = await res.json();
+    rows = json.transaktionen.map(r => ({
+      ...r,
+      review_notes: r.review_notes || "",
+      approval_status: r.approval_status || "",
+      priority_level: r.priority_level || "",
+      created_at: r.created_at || "",   // new column
+      updated_by: r.updated_by || ""    // new column
+    }));
+    console.log(rows);
+
+    renderTable(rows);
+  }
+
+  function renderTable(data) {
+    const table = document.getElementById('txTable');
+    table.innerHTML = `
+      <thead>
+        <tr>
+          <th>transaktions_id</th>
+          <th>fahrtdatum</th>
+          <th>Fahrzeug</th>
+          <th>Fahrzeug Status</th>
+          <th>Driver</th>
+          <th>Startort</th>
+          <th>Zielort</th>
+          <th>Geplante Abfahrtszeit</th>
+          <th>Tatsächliche Abfahrtszeit</th>
+          <th>Geplante Ankunftszeit</th>
+          <th>Tatsächliche Ankunftszeit</th>
+          <th>Distanz (km)</th>
+          <th>Kraftstoff (Liter)</th>
+          <th>SLA Zeitfenster</th>
+          <th>Pünktlich</th>
+          <th>Review Notes</th>
+          <th>Approval Status</th>
+          <th>Priority</th>
+          <th>Category</th>
+          <th>Performance Indicator</th>
+          <th>Created At</th>
+          <th>Updated By</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${data.map((r, i) => `
+          <tr>
+            <td>${r.transaktions_id}</td>
+            <td>${r.fahrtdatum}</td>
+            <td>${r.fahrzeug}</td>
+            <td>${r.fahrzeug_status}</td>
+            <td>${r.fahrer_name}</td>
+            <td>${r.startort}</td>
+            <td>${r.zielort}</td>
+            <td>${r.geplante_abfahrtszeit}</td>
+            <td>${r.tatsaechliche_abfahrtszeit}</td>
+            <td>${r.geplante_ankunftszeit}</td>
+            <td>${r.tatsaechliche_ankunftszeit}</td>
+            <td>${r.distanz_km}</td>
+            <td>${r.kraftstoff_liter}</td>
+            <td>${r.sla_zeitfenster}</td>
+            <td>${r.punktlich}</td>
+            <td><input value="${r.review_notes}" onchange="edit(${i}, 'review_notes', this.value)" /></td>
+            <td><input value="${r.approval_status}" onchange="edit(${i}, 'approval_status', this.value)" /></td>
+            <td><input value="${r.priority_level}" onchange="edit(${i}, 'priority_level', this.value)" /></td>
+            <td>
+              <select onchange="edit(${i}, 'category', this.value)">
+              <option value="">--Select--</option>
+              <option value="Fahrer" ${r.category==="Fahrer"?"selected":""}>Fahrer</option>
+              <option value="Wetter" ${r.category==="Wetter"?"selected":""}>Wetter</option>
+              <option value="Timing" ${r.category==="Timing"?"selected":""}>Timing</option>
+              <option value="Verkehr" ${r.category==="Verkehr"?"selected":""}>Verkehr</option>
+              <option value="Fahrzeug" ${r.category==="Fahrzeug"?"selected":""}>Fahrzeug</option>
+              <option value="Kunde späte Bestellung" ${r.category==="Kunde späte Bestellung"?"selected":""}>Kunde späte Bestellung</option>
+              <option value="Kunde Bestellung Änderung" ${r.category==="Kunde Bestellung Änderung"?"selected":""}>Kunde Bestellung Änderung</option>
+              <option value="Kommissionierung" ${r.category==="Kommissionierung"?"selected":""}>Kommissionierung</option>
+              <option value="Lager" ${r.category==="Lager"?"selected":""}>Lager</option>
+              <option value="Sonstiges" ${r.category==="Sonstiges"?"selected":""}>Sonstiges</option>
+              </select>
+              </td>
+              <td>
+              ${getPerformanceIndicator(r.geplante_ankunftszeit, r.tatsaechliche_ankunftszeit)}
+              </td>
+              <td>${r.created_at}</td>
+              <td>${r.updated_by}</td>
+
+          </tr>
+        `).join('')}
+      </tbody>`;
+  }
+
+function edit(index, field, value) {
+  rows[index][field] = value;
+
+  // If first edit, set created_at timestamp
+  if (!rows[index].created_at) {
+    rows[index].created_at = new Date().toISOString();
+  }
+
+  // Always set updated_by from dropdown
+  const manager = document.getElementById("managerSelect").value;
+  rows[index].updated_by = manager;
+  
+  // Re-render to show updated values
+  renderTable(rows);
+}
+
+// Helper to parse HH:MM strings into Date objects
+function parseTime(str) {
+  if (!str) return null;
+  const [hour, minute] = str.split(":").map(Number);
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, minute);
+}
+
+// Performance Indicator calculation
+function getPerformanceIndicator(planned, actual) {
+  if (!planned || !actual) return "";
+
+  const plannedDate = parseTime(planned);
+  const actualDate = parseTime(actual);
+
+  if (!plannedDate || !actualDate) return "";
+
+  const diffMinutes = Math.round((actualDate - plannedDate) / 60000);
+
+  if (diffMinutes <= 0) {
+    return `<span class="pi pi-good"></span> Sehr gut`;
+  } else if (diffMinutes >= 1 && diffMinutes <= 15) {
+    return `<span class="pi pi-bad"></span> Schlecht`;
+  } else if (diffMinutes > 15) {
+    return `<span class="pi pi-verybad"></span> Sehr schlecht`;
+  } 
+}
+
+
+
+  document.getElementById('saveBtn').addEventListener('click', async () => {
+    await fetch('/export-transaktionen', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ rows })
+    });
+    alert('Exported to Excel!');
+  });
+
+  loadData();
+</script>
+
+</body>
+</html>
